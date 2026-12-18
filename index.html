@@ -3,68 +3,1068 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hello World</title>
+  <title>0/1 Knapsack Benchmark - Amazon Delivery Dataset</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
     body {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1.5rem;
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+      font-family: Arial, Helvetica, sans-serif;
+      margin: 24px;
+      color: #111;
+      background: #fff;
+      line-height: 1.45;
+      max-width: 1120px;
     }
-
     h1 {
-      font-size: 2.5rem;
-      transition: opacity 0.2s ease, visibility 0.2s ease;
+      font-size: 1.5rem;
+      margin-bottom: 4px;
     }
-
-    .hidden {
-      opacity: 0;
-      visibility: hidden;
+    h2 {
+      font-size: 1.15rem;
+      margin-top: 24px;
+      margin-bottom: 8px;
     }
-
+    p.sub {
+      margin-top: 0;
+      color: #333;
+      font-size: 0.95rem;
+    }
+    .box {
+      border: 1px solid #bbb;
+      padding: 14px 16px;
+      margin: 14px 0;
+      background: #fafafa;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin: 8px 0;
+    }
+    label {
+      font-size: 0.95rem;
+    }
+    input[type="number"] {
+      width: 110px;
+      padding: 5px 6px;
+      font-size: 0.95rem;
+    }
     button {
-      padding: 0.7rem 1.4rem;
-      font-size: 1rem;
-      font-weight: 500;
-      color: #ffffff;
-      background-color: #2563eb;
-      border: none;
-      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 0.92rem;
       cursor: pointer;
     }
-
-    button:hover {
-      background-color: #1d4ed8;
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+    #status {
+      font-size: 0.92rem;
+      margin-top: 8px;
+      color: #222;
+    }
+    .error {
+      color: #b00020 !important;
+      font-weight: bold;
+    }
+    .note {
+      font-size: 0.85rem;
+      color: #444;
+      margin-top: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 0.88rem;
+    }
+    th, td {
+      border: 1px solid #999;
+      padding: 6px 8px;
+      text-align: right;
+    }
+    th {
+      background: #efefef;
+      text-align: center;
+    }
+    td.text, th.text {
+      text-align: left;
+    }
+    td.center {
+      text-align: center;
+    }
+    .overflow {
+      color: #b00020;
+      font-weight: bold;
+    }
+    .graph-wrap {
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      display: inline-block;
+      background: #fff;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    canvas {
+      display: block;
+    }
+    details {
+      margin-top: 14px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 0.95rem;
+    }
+    .code-inline {
+      font-family: Consolas, monospace;
+      font-size: 0.88em;
+      background: #eee;
+      padding: 1px 4px;
     }
   </style>
 </head>
 <body>
-  <h1 id="message">Hello World</h1>
-  <button id="toggle-btn" type="button" aria-controls="message" aria-expanded="true">
-    Hide text
-  </button>
+  <h1>0/1 Knapsack: Vehicle Package Allocation Benchmark</h1>
+  <p class="sub">
+    Comparing <strong>Iterative Bottom-Up DP</strong> vs. <strong>Recursive Top-Down Memoization</strong>
+    using the cleaned Amazon Delivery Dataset (<span class="code-inline">amazon_knapsack.json</span>).
+  </p>
+
+  <div class="box">
+    <strong>Problem Mapping (Option A)</strong><br />
+    <span><strong>Weight (w):</strong> <span class="code-inline">Delivery_Time</span> (minutes, integer cost against vehicle capacity <em>W</em>).</span><br />
+    <span><strong>Value (v):</strong> Efficiency score = <span class="code-inline">round(Agent_Rating &times; Haversine_Distance_km &times; 10)</span> (integer).</span><br />
+    <span id="datasetInfo" class="note">Loading amazon_knapsack.json...</span>
+    <div id="manualLoadWrap" style="display:none; margin-top:8px;">
+      <span class="note">Could not auto-fetch <span class="code-inline">amazon_knapsack.json</span> (common if opened directly via <span class="code-inline">file://</span>). Select it manually:</span><br />
+      <input type="file" id="jsonFile" accept=".json" style="margin-top:4px;" />
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="row">
+      <strong>Algorithm:</strong>
+      <label><input type="radio" name="algo" value="both" checked /> Both (Compare)</label>
+      <label><input type="radio" name="algo" value="iterative" /> Iterative (Bottom-Up DP)</label>
+      <label><input type="radio" name="algo" value="recursive" /> Recursive (Top-Down Memoization)</label>
+    </div>
+
+    <div class="row">
+      <label>Input size (n): <input type="number" id="inputN" min="1" max="39983" step="1" value="100" /></label>
+      <label>Vehicle capacity W (minutes): <input type="number" id="inputW" min="1" max="5000" step="1" value="500" /></label>
+      <label><input type="checkbox" id="deterministicOrder" checked /> Deterministic order (first n rows)</label>
+    </div>
+
+    <div class="row">
+      <button id="runBtn" type="button" disabled>Run &amp; Append</button>
+      <button id="clearBtn" type="button">Clear Table &amp; Graph</button>
+      <button id="exportCsvBtn" type="button" disabled>Export CSV</button>
+      <button id="downloadPyBtn" type="button" disabled>Download Python Plot Script (plot_graph.py)</button>
+      <button id="savePngBtn" type="button" disabled>Save Graph PNG</button>
+    </div>
+
+    <div id="status">Waiting for dataset...</div>
+    <div class="note">
+      Timing uses <span class="code-inline">performance.now()</span> with 1 warm-up call and automatic repeat averaging for fast runs (keeping total measurement near ~15 ms).
+      Both algorithms use flat <span class="code-inline">Int32Array</span> DP/memo tables (time &amp; space complexity: <em>O(n &times; W)</em>) with a 40,000,000-cell safety limit (~160 MB).
+      Very large <em>n</em> values may trigger a browser call-stack overflow on Top-Down Recursion, which is caught and logged in the table.
+    </div>
+  </div>
+
+  <h2>Last Run Summary</h2>
+  <div id="lastRunSummary" class="box">No runs executed yet.</div>
+
+  <details id="packagesDetails">
+    <summary>Selected Packages from Last Run</summary>
+    <div id="packagesTableWrap" style="margin-top:8px;">No packages selected yet.</div>
+  </details>
+
+  <h2>Running Time Comparison Table</h2>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Input Size (n)</th>
+          <th>Capacity (W)</th>
+          <th>Iterative DP (ms)</th>
+          <th>Iter Runs</th>
+          <th>Recursive Memo (ms)</th>
+          <th>Rec Runs</th>
+          <th class="text">Faster</th>
+          <th>Ratio (Rec/Iter)</th>
+          <th>Iter Max Value</th>
+          <th>Rec Max Value</th>
+          <th>Weight Used</th>
+          <th>Items Chosen</th>
+          <th>Match?</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody">
+        <tr><td colspan="14" class="center">No data yet. Pick n and W above, then click "Run &amp; Append".</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Running Time Graph (Matplotlib-Style)</h2>
+  <div class="graph-wrap">
+    <canvas id="runtimeCanvas" width="760" height="460"></canvas>
+  </div>
+  <div id="graphNote" class="note"></div>
 
   <script>
-    const message = document.getElementById("message");
-    const toggleBtn = document.getElementById("toggle-btn");
+    let items = [];
+    let metaInfo = null;
+    // Array of row objects keyed by (n, W)
+    let results = [];
 
-    toggleBtn.addEventListener("click", () => {
-      const isHidden = message.classList.toggle("hidden");
-      message.setAttribute("aria-hidden", isHidden);
-      toggleBtn.setAttribute("aria-expanded", !isHidden);
-      toggleBtn.textContent = isHidden ? "Show text" : "Hide text";
+    const datasetInfoEl = document.getElementById("datasetInfo");
+    const manualLoadWrap = document.getElementById("manualLoadWrap");
+    const jsonFileInput = document.getElementById("jsonFile");
+    const runBtn = document.getElementById("runBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const downloadPyBtn = document.getElementById("downloadPyBtn");
+    const savePngBtn = document.getElementById("savePngBtn");
+    const inputNEl = document.getElementById("inputN");
+    const inputWEl = document.getElementById("inputW");
+    const detOrderEl = document.getElementById("deterministicOrder");
+    const statusEl = document.getElementById("status");
+    const lastRunSummaryEl = document.getElementById("lastRunSummary");
+    const packagesTableWrap = document.getElementById("packagesTableWrap");
+    const resultsBody = document.getElementById("resultsBody");
+    const runtimeCanvas = document.getElementById("runtimeCanvas");
+    const graphNoteEl = document.getElementById("graphNote");
+
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = isError ? "error" : "";
+    }
+
+    function applyDataset(payload) {
+      if (!payload || !Array.isArray(payload.items) || payload.items.length === 0) {
+        throw new Error("Invalid JSON format: missing non-empty 'items' array.");
+      }
+      items = payload.items;
+      metaInfo = payload.meta || null;
+      inputNEl.max = String(items.length);
+      const rawNote = metaInfo && metaInfo.raw_rows
+        ? ` (cleaned from ${metaInfo.raw_rows.toLocaleString()} raw rows in ${metaInfo.source})`
+        : "";
+      datasetInfoEl.textContent = `Loaded ${items.length.toLocaleString()} valid orders${rawNote}.`;
+      manualLoadWrap.style.display = "none";
+      runBtn.disabled = false;
+      setStatus("Dataset ready. Choose algorithm, n, and W, then click Run & Append.");
+      drawChart();
+    }
+
+    async function loadDataset() {
+      try {
+        const res = await fetch("./amazon_knapsack.json");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const payload = await res.json();
+        applyDataset(payload);
+      } catch (err) {
+        datasetInfoEl.textContent = "Auto-load unavailable for amazon_knapsack.json.";
+        manualLoadWrap.style.display = "block";
+        setStatus("Load amazon_knapsack.json manually above (or serve via HTTP/Netlify).", true);
+      }
+    }
+
+    jsonFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          applyDataset(JSON.parse(reader.result));
+        } catch (err) {
+          setStatus(`Failed to parse JSON: ${err.message}`, true);
+        }
+      };
+      reader.readAsText(file);
     });
+
+    function getSample(n, deterministic) {
+      if (deterministic) {
+        return items.slice(0, n);
+      }
+      // Partial Fisher-Yates for O(n) uniform sample without replacement
+      const total = items.length;
+      const indices = new Int32Array(total);
+      for (let i = 0; i < total; i++) indices[i] = i;
+      const sample = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const j = i + Math.floor(Math.random() * (total - i));
+        const tmp = indices[i];
+        indices[i] = indices[j];
+        indices[j] = tmp;
+        sample[i] = items[indices[i]];
+      }
+      return sample;
+    }
+
+    // 1. Iterative Bottom-Up Dynamic Programming O(n * W)
+    function solveIterativeDP(weights, values, n, W) {
+      const stride = W + 1;
+      const dp = new Int32Array((n + 1) * stride); // zero-initialized
+
+      for (let i = 1; i <= n; i++) {
+        const w = weights[i - 1];
+        const v = values[i - 1];
+        const prevRow = (i - 1) * stride;
+        const currRow = i * stride;
+
+        for (let c = 0; c <= W; c++) {
+          let best = dp[prevRow + c];
+          if (w <= c) {
+            const take = dp[prevRow + c - w] + v;
+            if (take > best) best = take;
+          }
+          dp[currRow + c] = best;
+        }
+      }
+
+      return {
+        maxValue: dp[n * stride + W],
+        table: dp,
+        stride,
+        stackOverflow: false
+      };
+    }
+
+    function reconstructIterative(dp, stride, weights, n, W) {
+      const chosen = [];
+      let c = W;
+      for (let i = n; i >= 1; i--) {
+        if (dp[i * stride + c] !== dp[(i - 1) * stride + c]) {
+          chosen.push(i - 1);
+          c -= weights[i - 1];
+        }
+      }
+      chosen.reverse();
+      return chosen;
+    }
+
+    // 2. Top-Down Recursion with Memoization O(n * W)
+    function solveRecursiveMemo(weights, values, n, W) {
+      const stride = W + 1;
+      const memo = new Int32Array((n + 1) * stride);
+      memo.fill(-1);
+
+      function rec(i, c) {
+        if (i === 0 || c === 0) return 0;
+        const idx = i * stride + c;
+        const cached = memo[idx];
+        if (cached !== -1) return cached;
+
+        const w = weights[i - 1];
+        let best = rec(i - 1, c);
+        if (w <= c) {
+          const take = rec(i - 1, c - w) + values[i - 1];
+          if (take > best) best = take;
+        }
+        memo[idx] = best;
+        return best;
+      }
+
+      try {
+        const maxValue = rec(n, W);
+        return {
+          maxValue,
+          table: memo,
+          stride,
+          stackOverflow: false
+        };
+      } catch (err) {
+        if (err instanceof RangeError) {
+          return {
+            maxValue: null,
+            table: null,
+            stride,
+            stackOverflow: true
+          };
+        }
+        throw err;
+      }
+    }
+
+    function reconstructRecursive(memo, stride, weights, n, W) {
+      const getMemo = (r, c) => (r === 0 || c === 0 ? 0 : memo[r * stride + c]);
+      const chosen = [];
+      let c = W;
+      for (let i = n; i >= 1; i--) {
+        if (getMemo(i, c) !== getMemo(i - 1, c)) {
+          chosen.push(i - 1);
+          c -= weights[i - 1];
+        }
+      }
+      chosen.reverse();
+      return chosen;
+    }
+
+    function benchmarkSolve(fn) {
+      // Initial warm-up + safety probe
+      const t0 = performance.now();
+      const probe = fn();
+      const probeMs = performance.now() - t0;
+
+      if (probe.stackOverflow) {
+        return { ...probe, avgMs: null, runs: 1 };
+      }
+      if (probeMs >= 50) {
+        return { ...probe, avgMs: probeMs, runs: 1 };
+      }
+
+      let runs = 2;
+      if (probeMs < 0.05) runs = 200;
+      else if (probeMs < 0.25) runs = 60;
+      else if (probeMs < 1) runs = 20;
+      else if (probeMs < 5) runs = 6;
+      else if (probeMs < 15) runs = 3;
+
+      let last = probe;
+      const start = performance.now();
+      for (let r = 0; r < runs; r++) {
+        last = fn();
+      }
+      const totalMs = performance.now() - start;
+      return { ...last, avgMs: totalMs / runs, runs };
+    }
+
+    function formatMs(ms) {
+      if (ms === null || ms === undefined) return "—";
+      if (ms < 1) return ms.toFixed(4);
+      if (ms < 100) return ms.toFixed(3);
+      return ms.toFixed(2);
+    }
+
+    function renderSelectedPackages(sample, chosenIndices, label) {
+      if (!chosenIndices) {
+        packagesTableWrap.textContent = "No solution available (stack overflow).";
+        return;
+      }
+      if (chosenIndices.length === 0) {
+        packagesTableWrap.textContent = `${label}: 0 packages fit within vehicle capacity W.`;
+        return;
+      }
+
+      const maxDisplay = 100;
+      const table = document.createElement("table");
+      const thead = document.createElement("thead");
+      const headRow = document.createElement("tr");
+      ["#", "Order ID", "Category", "Weight (min)", "Rating", "Distance (km)", "Value (Efficiency)"].forEach((h, idx) => {
+        const th = document.createElement("th");
+        th.textContent = h;
+        if (idx === 1 || idx === 2) th.className = "text";
+        headRow.appendChild(th);
+      });
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement("tbody");
+      const limit = Math.min(chosenIndices.length, maxDisplay);
+      for (let k = 0; k < limit; k++) {
+        const item = sample[chosenIndices[k]]; // [id, weight, value, rating, dist_km, category]
+        const tr = document.createElement("tr");
+        const cells = [k + 1, item[0], item[5], item[1], item[3].toFixed(1), item[4].toFixed(2), item[2]];
+        cells.forEach((val, idx) => {
+          const td = document.createElement("td");
+          td.textContent = String(val);
+          if (idx === 1 || idx === 2) td.className = "text";
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
+
+      packagesTableWrap.innerHTML = "";
+      const info = document.createElement("div");
+      info.className = "note";
+      info.style.marginBottom = "6px";
+      info.textContent = chosenIndices.length > maxDisplay
+        ? `${label}: showing first ${maxDisplay} of ${chosenIndices.length} chosen packages.`
+        : `${label}: ${chosenIndices.length} chosen packages.`;
+      packagesTableWrap.appendChild(info);
+      packagesTableWrap.appendChild(table);
+    }
+
+    function updateExportButtons() {
+      const hasRows = results.length > 0;
+      exportCsvBtn.disabled = !hasRows;
+      downloadPyBtn.disabled = !hasRows;
+      savePngBtn.disabled = !hasRows;
+    }
+
+    function renderTable() {
+      resultsBody.innerHTML = "";
+      if (results.length === 0) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 14;
+        td.className = "center";
+        td.textContent = 'No data yet. Pick n and W above, then click "Run & Append".';
+        tr.appendChild(td);
+        resultsBody.appendChild(tr);
+        updateExportButtons();
+        return;
+      }
+
+      results.sort((a, b) => (a.n !== b.n ? a.n - b.n : a.W - b.W));
+
+      results.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+
+        let faster = "—";
+        let ratio = "—";
+        if (r.iterMs !== null && r.recMs !== null) {
+          if (r.iterMs < r.recMs) faster = "Iterative";
+          else if (r.recMs < r.iterMs) faster = "Recursive";
+          else faster = "Tie";
+          ratio = r.iterMs > 0 ? (r.recMs / r.iterMs).toFixed(2) + "x" : "—";
+        } else if (r.iterMs !== null && r.recOverflow) {
+          faster = "Iterative (Rec Overflow)";
+        }
+
+        let matchText = "—";
+        if (r.iterVal !== null && r.recVal !== null) {
+          matchText = r.iterVal === r.recVal ? "Yes" : "NO";
+        }
+
+        const weightUsed = r.iterWeight !== null ? r.iterWeight : (r.recWeight !== null ? r.recWeight : null);
+        const itemsChosen = r.iterCount !== null ? r.iterCount : (r.recCount !== null ? r.recCount : null);
+
+        const cells = [
+          { val: idx + 1, cls: "" },
+          { val: r.n.toLocaleString(), cls: "" },
+          { val: r.W.toLocaleString(), cls: "" },
+          { val: formatMs(r.iterMs), cls: "" },
+          { val: r.iterRuns !== null ? r.iterRuns : "—", cls: "" },
+          { val: r.recOverflow ? "Stack Overflow" : formatMs(r.recMs), cls: r.recOverflow ? "overflow center" : "" },
+          { val: r.recRuns !== null ? r.recRuns : "—", cls: "" },
+          { val: faster, cls: "text" },
+          { val: ratio, cls: "" },
+          { val: r.iterVal !== null ? r.iterVal.toLocaleString() : "—", cls: "" },
+          { val: r.recOverflow ? "—" : (r.recVal !== null ? r.recVal.toLocaleString() : "—"), cls: "" },
+          { val: weightUsed !== null ? `${weightUsed} / ${r.W}` : "—", cls: "" },
+          { val: itemsChosen !== null ? itemsChosen : "—", cls: "" },
+          { val: matchText, cls: "center" }
+        ];
+
+        cells.forEach((c) => {
+          const td = document.createElement("td");
+          td.textContent = String(c.val);
+          if (c.cls) td.className = c.cls;
+          tr.appendChild(td);
+        });
+        resultsBody.appendChild(tr);
+      });
+      updateExportButtons();
+    }
+
+    function niceTicks(minVal, maxVal, targetCount = 6) {
+      if (maxVal <= minVal) {
+        if (minVal === 0) {
+          minVal = 0;
+          maxVal = 1;
+        } else {
+          const pad = Math.max(1, Math.abs(minVal) * 0.2);
+          minVal -= pad;
+          maxVal += pad;
+        }
+      }
+      const range = maxVal - minVal;
+      const roughStep = range / Math.max(1, targetCount - 1);
+      const pow10 = Math.pow(10, Math.floor(Math.log10(roughStep)));
+      const frac = roughStep / pow10;
+      let niceFrac = 1;
+      if (frac <= 1) niceFrac = 1;
+      else if (frac <= 2) niceFrac = 2;
+      else if (frac <= 2.5) niceFrac = 2.5;
+      else if (frac <= 5) niceFrac = 5;
+      else niceFrac = 10;
+
+      const step = niceFrac * pow10;
+      const niceMin = Math.floor(minVal / step) * step;
+      const niceMax = Math.ceil(maxVal / step) * step;
+      const ticks = [];
+      for (let v = niceMin; v <= niceMax + step * 1e-9; v += step) {
+        const clean = Math.abs(v) < step * 1e-9 ? 0 : Number(v.toPrecision(10));
+        ticks.push(clean);
+      }
+      return { ticks, min: niceMin, max: niceMax, step };
+    }
+
+    function formatTick(v, step) {
+      if (step >= 1) return Number.isInteger(v) ? String(v) : v.toFixed(1);
+      const decimals = Math.min(5, Math.max(1, -Math.floor(Math.log10(step)) + 1));
+      return v.toFixed(decimals).replace(/\.?0+$/, "");
+    }
+
+    function drawChart() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = 760;
+      const height = 460;
+      runtimeCanvas.width = width * dpr;
+      runtimeCanvas.height = height * dpr;
+      runtimeCanvas.style.width = width + "px";
+      runtimeCanvas.style.height = height + "px";
+
+      const ctx = runtimeCanvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      // Pure white Matplotlib-style figure background
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+
+      const padLeft = 82;
+      const padRight = 28;
+      const padTop = 48;
+      const padBottom = 60;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const iterPts = results
+        .filter((r) => r.iterMs !== null)
+        .map((r) => ({ x: r.n, y: r.iterMs }))
+        .sort((a, b) => a.x - b.x);
+
+      const recPts = results
+        .filter((r) => r.recMs !== null && !r.recOverflow)
+        .map((r) => ({ x: r.n, y: r.recMs }))
+        .sort((a, b) => a.x - b.x);
+
+      const allPts = iterPts.concat(recPts);
+      const uniqueWs = [...new Set(results.map((r) => r.W))];
+      const hasOverflow = results.some((r) => r.recOverflow);
+
+      const titleSuffix = uniqueWs.length === 1 ? ` (W = ${uniqueWs[0]})` : "";
+      const titleText = `0/1 Knapsack Running Time Comparison${titleSuffix}`;
+
+      // Title
+      ctx.fillStyle = "#000000";
+      ctx.font = '16px "DejaVu Sans", Arial, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(titleText, padLeft + plotW / 2, padTop - 12);
+
+      if (allPts.length === 0) {
+        // Empty Matplotlib axes frame
+        ctx.strokeStyle = "#000000";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft + 0.5, padTop + 0.5, plotW, plotH);
+        ctx.fillStyle = "#555";
+        ctx.font = '13px "DejaVu Sans", Arial, sans-serif';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("Run at least one input size (n) to plot the graph", padLeft + plotW / 2, padTop + plotH / 2);
+        graphNoteEl.textContent = "";
+        return;
+      }
+
+      let rawMinX = Math.min(...allPts.map((p) => p.x));
+      let rawMaxX = Math.max(...allPts.map((p) => p.x));
+      let rawMaxY = Math.max(...allPts.map((p) => p.y));
+
+      if (rawMinX === rawMaxX) {
+        const pad = Math.max(1, rawMinX * 0.2);
+        rawMinX = Math.max(0, rawMinX - pad);
+        rawMaxX = rawMaxX + pad;
+      } else {
+        const xSpan = rawMaxX - rawMinX;
+        rawMinX = rawMinX - xSpan * 0.05;
+        rawMaxX = rawMaxX + xSpan * 0.05;
+      }
+
+      const ySpanTop = rawMaxY > 0 ? rawMaxY * 1.12 : 1;
+      const xInfo = niceTicks(rawMinX, rawMaxX, 7);
+      const yInfo = niceTicks(0, ySpanTop, 6);
+
+      const xToPx = (x) => padLeft + ((x - xInfo.min) / (xInfo.max - xInfo.min)) * plotW;
+      const yToPx = (y) => padTop + plotH - ((y - yInfo.min) / (yInfo.max - yInfo.min)) * plotH;
+
+      // Clip lines to axes area
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(padLeft, padTop, plotW, plotH);
+      ctx.clip();
+
+      const drawSeries = (pts, color) => {
+        if (pts.length === 0) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        if (pts.length >= 2) {
+          ctx.beginPath();
+          pts.forEach((p, i) => {
+            const px = xToPx(p.x);
+            const py = yToPx(p.y);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          });
+          ctx.stroke();
+        }
+        // Subtle marker when few points so single-point appends are clearly visible
+        if (pts.length <= 15) {
+          ctx.fillStyle = color;
+          pts.forEach((p) => {
+            ctx.beginPath();
+            ctx.arc(xToPx(p.x), yToPx(p.y), 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+      };
+
+      // Matplotlib colors matching reference image: green & red
+      drawSeries(iterPts, "#008000");
+      drawSeries(recPts, "#ff0000");
+      ctx.restore();
+
+      // 4-sided black spines
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padLeft + 0.5, padTop + 0.5, plotW, plotH);
+
+      // Outward ticks & labels
+      ctx.font = '12px "DejaVu Sans", Arial, sans-serif';
+      ctx.fillStyle = "#000000";
+
+      // X ticks
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      xInfo.ticks.forEach((t) => {
+        const px = Math.round(xToPx(t)) + 0.5;
+        if (px < padLeft || px > padLeft + plotW + 1) return;
+        ctx.beginPath();
+        ctx.moveTo(px, padTop + plotH + 0.5);
+        ctx.lineTo(px, padTop + plotH + 5.5);
+        ctx.stroke();
+        ctx.fillText(formatTick(t, xInfo.step), px, padTop + plotH + 8);
+      });
+
+      // Y ticks
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      yInfo.ticks.forEach((t) => {
+        const py = Math.round(yToPx(t)) + 0.5;
+        if (py < padTop - 1 || py > padTop + plotH + 1) return;
+        ctx.beginPath();
+        ctx.moveTo(padLeft + 0.5, py);
+        ctx.lineTo(padLeft - 4.5, py);
+        ctx.stroke();
+        ctx.fillText(formatTick(t, yInfo.step), padLeft - 8, py);
+      });
+
+      // Axis labels matching Matplotlib style
+      ctx.font = '13px "DejaVu Sans", Arial, sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText("x - axis: Input Size (n)", padLeft + plotW / 2, padTop + plotH + 34);
+
+      ctx.save();
+      ctx.translate(20, padTop + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      ctx.fillText("y - axis: Running Time (ms)", 0, 0);
+      ctx.restore();
+
+      // Legend (auto-place upper-right like reference, or upper-left if less crowded)
+      const legendItems = [];
+      if (iterPts.length > 0) legendItems.push({ label: "Iterative DP", color: "#008000" });
+      if (recPts.length > 0) legendItems.push({ label: "Recursive Memoization", color: "#ff0000" });
+
+      if (legendItems.length > 0) {
+        ctx.font = '12px "DejaVu Sans", Arial, sans-serif';
+        const maxLabelW = Math.max(...legendItems.map((it) => ctx.measureText(it.label).width));
+        const boxW = 34 + maxLabelW + 16;
+        const rowH = 20;
+        const boxH = legendItems.length * rowH + 10;
+
+        // Count points inside top-right vs top-left legend candidate boxes
+        const trX = padLeft + plotW - boxW - 10;
+        const tlX = padLeft + 10;
+        const ly = padTop + 10;
+        const hits = (bx) =>
+          allPts.filter((p) => {
+            const px = xToPx(p.x);
+            const py = yToPx(p.y);
+            return px >= bx && px <= bx + boxW && py >= ly && py <= ly + boxH;
+          }).length;
+
+        const lx = hits(trX) <= hits(tlX) ? trX : tlX;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+        ctx.strokeStyle = "#cccccc";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        const r = 4;
+        ctx.moveTo(lx + r, ly);
+        ctx.lineTo(lx + boxW - r, ly);
+        ctx.quadraticCurveTo(lx + boxW, ly, lx + boxW, ly + r);
+        ctx.lineTo(lx + boxW, ly + boxH - r);
+        ctx.quadraticCurveTo(lx + boxW, ly + boxH, lx + boxW - r, ly + boxH);
+        ctx.lineTo(lx + r, ly + boxH);
+        ctx.quadraticCurveTo(lx, ly + boxH, lx, ly + boxH - r);
+        ctx.lineTo(lx, ly + r);
+        ctx.quadraticCurveTo(lx, ly, lx + r, ly);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        legendItems.forEach((it, idx) => {
+          const cy = ly + 14 + idx * rowH;
+          ctx.strokeStyle = it.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(lx + 10, cy);
+          ctx.lineTo(lx + 34, cy);
+          ctx.stroke();
+
+          ctx.fillStyle = "#000000";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(it.label, lx + 42, cy);
+        });
+      }
+
+      const notes = [];
+      if (uniqueWs.length > 1) {
+        notes.push("Warning: Table contains multiple W values (" + uniqueWs.join(", ") + "). Keep W constant when plotting running time vs. n.");
+      }
+      if (hasOverflow) {
+        notes.push("Note: Rows marked 'Stack Overflow' are omitted from the red Recursive line.");
+      }
+      graphNoteEl.textContent = notes.join(" ");
+    }
+
+    runBtn.addEventListener("click", () => {
+      if (items.length === 0) return;
+
+      const algo = document.querySelector('input[name="algo"]:checked').value;
+      const n = parseInt(inputNEl.value, 10);
+      const W = parseInt(inputWEl.value, 10);
+      const deterministic = detOrderEl.checked;
+
+      if (!Number.isInteger(n) || n < 1 || n > items.length) {
+        setStatus(`Please enter an integer n between 1 and ${items.length.toLocaleString()}.`, true);
+        return;
+      }
+      if (!Number.isInteger(W) || W < 1 || W > 5000) {
+        setStatus("Please enter an integer vehicle capacity W between 1 and 5000.", true);
+        return;
+      }
+
+      const totalCells = (n + 1) * (W + 1);
+      if (totalCells > 40000000) {
+        setStatus(`Table size (${totalCells.toLocaleString()} cells) exceeds the 40,000,000-cell safety limit. Lower n or W.`, true);
+        return;
+      }
+
+      runBtn.disabled = true;
+      setStatus(`Running ${algo} for n = ${n}, W = ${W}...`);
+
+      setTimeout(() => {
+        try {
+          const sample = getSample(n, deterministic);
+          const weights = new Int32Array(n);
+          const values = new Int32Array(n);
+          for (let i = 0; i < n; i++) {
+            weights[i] = sample[i][1];
+            values[i] = sample[i][2];
+          }
+
+          let row = results.find((r) => r.n === n && r.W === W);
+          if (!row) {
+            row = {
+              n,
+              W,
+              iterMs: null,
+              iterRuns: null,
+              iterVal: null,
+              iterWeight: null,
+              iterCount: null,
+              recMs: null,
+              recRuns: null,
+              recVal: null,
+              recWeight: null,
+              recCount: null,
+              recOverflow: false
+            };
+            results.push(row);
+          }
+
+          let summaryLines = [`<strong>n = ${n.toLocaleString()}, W = ${W.toLocaleString()}</strong> (${deterministic ? "first n rows" : "random sample"})`];
+          let chosenForDisplay = null;
+          let displayLabel = "";
+
+          if (algo === "iterative" || algo === "both") {
+            const itRes = benchmarkSolve(() => solveIterativeDP(weights, values, n, W));
+            const chosen = reconstructIterative(itRes.table, itRes.stride, weights, n, W);
+            const totalW = chosen.reduce((acc, idx) => acc + weights[idx], 0);
+            row.iterMs = itRes.avgMs;
+            row.iterRuns = itRes.runs;
+            row.iterVal = itRes.maxValue;
+            row.iterWeight = totalW;
+            row.iterCount = chosen.length;
+            chosenForDisplay = chosen;
+            displayLabel = "Iterative DP";
+            summaryLines.push(`Iterative DP: <strong>${formatMs(itRes.avgMs)} ms</strong> (avg of ${itRes.runs} runs) | Max Value = ${itRes.maxValue.toLocaleString()} | Weight Used = ${totalW}/${W} | Items = ${chosen.length}`);
+          }
+
+          if (algo === "recursive" || algo === "both") {
+            const recRes = benchmarkSolve(() => solveRecursiveMemo(weights, values, n, W));
+            if (recRes.stackOverflow) {
+              row.recMs = null;
+              row.recRuns = 1;
+              row.recVal = null;
+              row.recWeight = null;
+              row.recCount = null;
+              row.recOverflow = true;
+              summaryLines.push(`Recursive Memoization: <span class="overflow">Stack Overflow</span> (call depth exceeded browser stack limit at n = ${n.toLocaleString()})`);
+              if (algo === "recursive") {
+                chosenForDisplay = null;
+                displayLabel = "Recursive Memoization";
+              }
+            } else {
+              const chosen = reconstructRecursive(recRes.table, recRes.stride, weights, n, W);
+              const totalW = chosen.reduce((acc, idx) => acc + weights[idx], 0);
+              row.recMs = recRes.avgMs;
+              row.recRuns = recRes.runs;
+              row.recVal = recRes.maxValue;
+              row.recWeight = totalW;
+              row.recCount = chosen.length;
+              row.recOverflow = false;
+              if (chosenForDisplay === null) {
+                chosenForDisplay = chosen;
+                displayLabel = "Recursive Memoization";
+              }
+              summaryLines.push(`Recursive Memoization: <strong>${formatMs(recRes.avgMs)} ms</strong> (avg of ${recRes.runs} runs) | Max Value = ${recRes.maxValue.toLocaleString()} | Weight Used = ${totalW}/${W} | Items = ${chosen.length}`);
+            }
+          }
+
+          if (algo === "both" && row.iterVal !== null && row.recVal !== null) {
+            const matchStr = row.iterVal === row.recVal ? "Exact match" : "MISMATCH";
+            summaryLines.push(`Verification: <strong>${matchStr}</strong>`);
+          }
+
+          lastRunSummaryEl.innerHTML = summaryLines.join("<br />");
+          renderSelectedPackages(sample, chosenForDisplay, displayLabel);
+          renderTable();
+          drawChart();
+          setStatus(`Done! Appended/updated row for n = ${n}, W = ${W}.`);
+        } catch (err) {
+          setStatus(`Error: ${err.message}`, true);
+        } finally {
+          runBtn.disabled = false;
+        }
+      }, 10);
+    });
+
+    clearBtn.addEventListener("click", () => {
+      results = [];
+      lastRunSummaryEl.textContent = "Cleared. No runs executed yet.";
+      packagesTableWrap.textContent = "No packages selected yet.";
+      renderTable();
+      drawChart();
+      setStatus("Table and graph cleared.");
+    });
+
+    function triggerDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    exportCsvBtn.addEventListener("click", () => {
+      const sorted = [...results].sort((a, b) => (a.n !== b.n ? a.n - b.n : a.W - b.W));
+      const header = [
+        "n",
+        "W",
+        "iterative_ms",
+        "iterative_runs",
+        "recursive_ms",
+        "recursive_runs",
+        "recursive_status",
+        "iterative_max_value",
+        "recursive_max_value",
+        "weight_used",
+        "items_chosen"
+      ].join(",");
+      const lines = sorted.map((r) => [
+        r.n,
+        r.W,
+        r.iterMs !== null ? r.iterMs.toFixed(6) : "",
+        r.iterRuns !== null ? r.iterRuns : "",
+        r.recMs !== null ? r.recMs.toFixed(6) : "",
+        r.recRuns !== null ? r.recRuns : "",
+        r.recOverflow ? "STACK_OVERFLOW" : (r.recMs !== null ? "OK" : "NOT_RUN"),
+        r.iterVal !== null ? r.iterVal : "",
+        r.recVal !== null ? r.recVal : "",
+        r.iterWeight !== null ? r.iterWeight : (r.recWeight !== null ? r.recWeight : ""),
+        r.iterCount !== null ? r.iterCount : (r.recCount !== null ? r.recCount : "")
+      ].join(","));
+      triggerDownload("benchmark_results.csv", header + "\n" + lines.join("\n") + "\n", "text/csv;charset=utf-8");
+    });
+
+    downloadPyBtn.addEventListener("click", () => {
+      const sorted = [...results].sort((a, b) => (a.n !== b.n ? a.n - b.n : a.W - b.W));
+      const nList = sorted.map((r) => r.n);
+      const iterList = sorted.map((r) => (r.iterMs !== null ? Number(r.iterMs.toFixed(6)) : "None"));
+      const recList = sorted.map((r) => (r.recMs !== null && !r.recOverflow ? Number(r.recMs.toFixed(6)) : "None"));
+      const uniqueWs = [...new Set(sorted.map((r) => r.W))];
+      const wLabel = uniqueWs.length === 1 ? ` (W = ${uniqueWs[0]})` : "";
+
+      const pyScript = `import matplotlib.pyplot as plt
+
+# Benchmark results exported from the 0/1 Knapsack web app
+n_values = [${nList.join(", ")}]
+iterative_ms = [${iterList.join(", ")}]
+recursive_ms = [${recList.join(", ")}]
+
+# Filter out None entries (in case of single-algorithm runs or stack overflows)
+iter_pts = [(n, t) for n, t in zip(n_values, iterative_ms) if t is not None]
+rec_pts = [(n, t) for n, t in zip(n_values, recursive_ms) if t is not None]
+
+plt.figure(figsize=(7.5, 4.6))
+
+if iter_pts:
+    x1, y1 = zip(*iter_pts)
+    plt.plot(x1, y1, color="green", label="Iterative DP")
+
+if rec_pts:
+    x2, y2 = zip(*rec_pts)
+    plt.plot(x2, y2, color="red", label="Recursive Memoization")
+
+plt.xlabel("x - axis: Input Size (n)")
+plt.ylabel("y - axis: Running Time (ms)")
+plt.title("0/1 Knapsack Running Time Comparison${wLabel}")
+plt.legend()
+plt.tight_layout()
+plt.savefig("running_time_comparison.png", dpi=150)
+plt.show()
+`;
+      triggerDownload("plot_graph.py", pyScript, "text/x-python;charset=utf-8");
+    });
+
+    savePngBtn.addEventListener("click", () => {
+      const url = runtimeCanvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "running_time_comparison.png";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    loadDataset();
   </script>
 </body>
 </html>
