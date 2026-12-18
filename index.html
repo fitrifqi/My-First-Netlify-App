@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello World</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.5rem;
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      transition: opacity 0.2s ease, visibility 0.2s ease;
+    }
+
+    .hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    button {
+      padding: 0.7rem 1.4rem;
+      font-size: 1rem;
+      font-weight: 500;
+      color: #ffffff;
+      background-color: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <h1 id="message">Hello World</h1>
+  <button id="toggle-btn" type="button" aria-controls="message" aria-expanded="true">
+    Hide text
+  </button>
+
+  <script>
+    const message = document.getElementById("message");
+    const toggleBtn = document.getElementById("toggle-btn");
+
+    toggleBtn.addEventListener("click", () => {
+      const isHidden = message.classList.toggle("hidden");
+      message.setAttribute("aria-hidden", isHidden);
+      toggleBtn.setAttribute("aria-expanded", !isHidden);
+      toggleBtn.textContent = isHidden ? "Show text" : "Hide text";
+    });
+  </script>
+</body>
+</html>
