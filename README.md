@@ -2,7 +2,7 @@
 
 ## Topic 0/1 Knapsack Problem
 
-Website ini adalah sebuah website yang membantu dalam menyelesaikan permasalahan 0/1 Knapsack pada Dataset 'Amazon Vehicle Package Allocation'.
+Website ini adalah sebuah website yang membantu dalam menyelesaikan permasalahan 0/1 Knapsack pada Dataset 'Amazon Vehicle Package Allocation' yang dibuat untuk memenuhi Tugas Besar Mata Kuliah Analisis Kompleksitas Algoritma.
 
 ### Nama Anggota:
 - Rifqi Nadra Fitriawan                (103012530006)
