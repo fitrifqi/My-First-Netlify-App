@@ -11,3 +11,4 @@ Website ini adalah sebuah website yang membantu dalam menyelesaikan permasalahan
 
 ### Tautan:
 - http://tiny.cc/LaporanAKAKnapsack
+- https://my-first-netlify-app-o03t.netlify.app/ (untuk link website)
