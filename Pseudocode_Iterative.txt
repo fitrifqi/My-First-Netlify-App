@@ -1,0 +1,23 @@
+function KnapsackIterative(n, w : integer, value, weight : array of integer) -> integer
+dictionary
+    dp : array[n + 1][w + 1] of integer
+    i, j : integer
+algorithm
+    for i = 0 to n do
+        for j = 0 to w do
+            dp[i][j] = 0
+        endfor
+    endfor
+
+    for i = 1 to n do
+        for j = 1 to w do
+            if weight[i-1] <= j then
+                dp[i][j] = max(value[i-1] + dp[i-1][j-weight[i-1]], dp[i-1][j])
+            else
+                dp[i][j] = dp[i-1][j]
+            endif
+        endfor
+    endfor
+
+    return dp[n][w]
+endfunction

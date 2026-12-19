@@ -1,0 +1,21 @@
+function KnapsackRecursive(W : integer, val, wt : array of integer, n : integer, memo : array of array of integer) -> integer
+algorithm
+	if n == 0 or W == 0 then
+		return 0
+	endif
+
+	if memo[n][W] != -1 then
+		return memo[n][W]
+	endif
+
+	pick = 0
+
+	if wt[n-1] <= W then
+		pick = val[n-1] + KnapsackRecursive(W-wt[n-1], val, wt, n-1, memo)
+	endif
+
+	notPick = KnapsackRecursive(W, val, wt, n-1, memo)
+
+	memo[n][W] = max(pick, notPick)
+	return memo[n][W]
+endfunction
